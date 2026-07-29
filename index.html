@@ -593,9 +593,85 @@
     .cert-modal-footer .cert-info { flex: 1; }
     .cert-modal-footer .cert-info strong { font-size: 14px; font-weight: 600; display: block; }
     .cert-modal-footer .cert-info span { font-size: 12px; color: var(--text-muted); }
+
+    /* =====================
+       DATA LOADING INDICATOR
+    ===================== */
+    #topLoadingBar {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%;
+      height: 3px;
+      z-index: 100000;
+      background: transparent;
+      overflow: hidden;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      pointer-events: none;
+    }
+    #topLoadingBar.active { opacity: 1; }
+    #topLoadingBar .bar-fill {
+      position: absolute;
+      top: 0; left: 0;
+      height: 100%;
+      width: 30%;
+      background: var(--accent);
+      animation: topbar-slide 1.1s ease-in-out infinite;
+    }
+    @keyframes topbar-slide {
+      0%   { left: -30%; }
+      100% { left: 100%; }
+    }
+
+    #dataSyncBadge {
+      position: fixed;
+      top: 12px;
+      right: 16px;
+      z-index: 99999;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      background: var(--ink);
+      color: #fff;
+      padding: 7px 13px;
+      border: 2px solid var(--border);
+      box-shadow: 3px 3px 0 var(--accent);
+      opacity: 0;
+      transform: translateY(-8px);
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    #dataSyncBadge.visible { opacity: 1; transform: translateY(0); }
+    #dataSyncBadge.done { background: #1b7a3d; }
+    #dataSyncBadge .sync-spinner {
+      width: 10px; height: 10px;
+      border: 2px solid rgba(255,255,255,0.35);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: sync-spin 0.7s linear infinite;
+      flex-shrink: 0;
+    }
+    @keyframes sync-spin { to { transform: rotate(360deg); } }
+
+    @media (max-width: 860px) {
+      #dataSyncBadge { right: 10px; top: 10px; font-size: 10.5px; padding: 6px 10px; }
+    }
   </style>
 </head>
 <body>
+
+<!-- TOP LOADING BAR — indeterminate progress while data dimuat dari Firebase -->
+<div id="topLoadingBar" class="active"><div class="bar-fill"></div></div>
+
+<!-- SYNC STATUS BADGE -->
+<div id="dataSyncBadge" class="visible">
+  <span class="sync-spinner"></span>
+  <span id="dataSyncBadgeText">Memuat data terbaru...</span>
+</div>
 
 <!-- EDIT INDICATOR (bottom right) -->
 <div class="edit-indicator" id="editIndicator">
@@ -986,21 +1062,57 @@ async function saveData(data) {
   }
 }
 
+// ========================
+// DATA LOADING INDICATOR HELPERS
+// ========================
+function showDataLoadingUI() {
+  const bar = document.getElementById('topLoadingBar');
+  const badge = document.getElementById('dataSyncBadge');
+  if (bar) bar.classList.add('active');
+  if (badge) {
+    badge.classList.remove('done');
+    badge.classList.add('visible');
+    const t = document.getElementById('dataSyncBadgeText');
+    if (t) t.textContent = 'Memuat data terbaru...';
+  }
+}
+
+function hideDataLoadingUI(success) {
+  const bar = document.getElementById('topLoadingBar');
+  const badge = document.getElementById('dataSyncBadge');
+  if (bar) bar.classList.remove('active');
+  if (badge) {
+    const t = document.getElementById('dataSyncBadgeText');
+    if (success) {
+      badge.classList.add('done');
+      if (t) t.textContent = '✓ Data terbaru dimuat';
+    } else {
+      if (t) t.textContent = '⚠ Gagal memuat, pakai data cache';
+    }
+    // Biarkan badge sukses/gagal terlihat sebentar, lalu fade out
+    setTimeout(() => badge.classList.remove('visible'), 1400);
+  }
+}
+
 // Tampilkan dulu data cache/lokal/default secepatnya (biar halaman tidak kosong),
 // lalu disusul data terbaru dari cloud begitu selesai dimuat.
 let DATA = loadLocalFallback();
 let isCloudDataReady = false;
 
 async function initDataFromCloud() {
+  showDataLoadingUI();
+  let success = true;
   try {
     const snap = await fbDB.ref('portfolioData').once('value');
     DATA = snap.exists() ? snap.val() : JSON.parse(JSON.stringify(DEFAULT));
   } catch (e) {
     console.error('Gagal memuat data dari cloud, menampilkan data lokal/default:', e);
+    success = false;
   } finally {
     isCloudDataReady = true;
   }
   renderPage();
+  hideDataLoadingUI(success);
 }
 
 // ========================
