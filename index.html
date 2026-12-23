@@ -1157,10 +1157,16 @@ function makePagination(containerId, total, perPage, currentPage, onChangeFn) {
   el.innerHTML = html;
 }
 
-function goSkillsPage(p) { PAGE.skills = p; renderSkillsPage(); }
-function goProjectsPage(p) { PAGE.projects = p; renderProjectsPage(); }
-function goExpPage(p) { PAGE.exp = p; renderExpPage(); }
-function goCertsPage(p) { PAGE.certs = p; renderCertsPage(); }
+function scrollToList(id) {
+  const el = document.getElementById(id);
+  el.style.scrollMarginTop = '180px'; // ruang untuk navbar + judul
+  el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function goSkillsPage(p) { PAGE.skills = p; renderSkillsPage(); scrollToList('skills-grid'); }
+function goProjectsPage(p) { PAGE.projects = p; renderProjectsPage(); scrollToList('projects-grid'); }
+function goExpPage(p) { PAGE.exp = p; renderExpPage(); scrollToList('exp-list'); }
+function goCertsPage(p) { PAGE.certs = p; renderCertsPage(); scrollToList('certs-grid'); }
 
 function renderSkillsPage() {
   const all = DATA.skills;
