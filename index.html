@@ -660,6 +660,20 @@
     @media (max-width: 860px) {
       #dataSyncBadge { right: 10px; top: 10px; font-size: 10.5px; padding: 6px 10px; }
     }
+
+    /* ===== Perbaikan tampilan mobile ===== */
+    @media (max-width: 860px) {
+      /* Foto profil */
+      #hero { padding-top: 1.5rem; }
+      .avatar-wrap { aspect-ratio: 4 / 5; max-width: 320px; min-height: 0; max-height: none; margin: 0 auto; }
+      .avatar-wrap > #hero-avatar.has-photo { position: absolute; inset: 0; }
+      .avatar-wrap > #hero-avatar.has-photo img { object-position: center top; }
+
+      /* Kotak tag 2 kolom */
+      .hero-tags { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+      .tag { display: flex; align-items: center; justify-content: center; text-align: center; }
+      .tag:last-child:nth-child(odd) { grid-column: 1 / -1; }
+    }
   </style>
 </head>
 <body>
